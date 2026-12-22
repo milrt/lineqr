@@ -1,0 +1,68 @@
+/* SPDX-FileCopyrightText: 2026 milrt <milrt@proton.me>
+   SPDX-License-Identifier: MIT */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f3f5f4; --ink: #14201b; --soft: #52605a; --line: #c5ceca; --field: #ffffff;
+  --accent: #00694a; --on-accent: #ffffff; --strip: #ffc53d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111714; --ink: #e8eeeb; --soft: #a3b1ab; --line: #35423c; --field: #1a221e;
+    --accent: #5fd6a7; --on-accent: #0b1511;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+header, main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding-top: 28px; padding-bottom: 20px; }
+h1 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+header p { margin: 0; flex: 1 1 320px; font-size: 19px; }
+h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.3; }
+p { margin: 8px 0; max-width: 62ch; }
+a { color: var(--accent); }
+.caption, caption { color: var(--soft); font-size: 15px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; padding-bottom: 72px; }
+.reader { grid-row: span 2; }
+.picture { position: relative; aspect-ratio: 1; background: #000; }
+#view { display: block; width: 100%; height: 100%; }
+/* The height shows how much RAM the whole reader uses, at the scale of the picture. */
+#strip { position: absolute; left: 0; right: 0; bottom: 0; background: var(--strip); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); font: inherit; cursor: pointer; }
+button:hover { border-color: var(--ink); }
+.main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.controls label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+
+#text { display: block; min-height: 3em; max-height: 9em; overflow: auto; font-size: 21px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+#state { min-height: 3em; font-variant-numeric: tabular-nums; }
+#modules { display: block; width: min(100%, 240px); image-rendering: pixelated; background: #fff; border: 1px solid var(--line); }
+
+fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+legend { padding: 0; color: var(--soft); font-size: 15px; }
+fieldset label { display: grid; grid-template-columns: 18px 4.2em 1fr; gap: 8px; align-items: center; padding: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+caption { padding-bottom: 4px; text-align: left; }
+th, td { padding: 6px 0; font-weight: 400; text-align: left; }
+td { text-align: right; white-space: nowrap; }
+.sum { border-top: 1px solid var(--ink); }
+.sum th, .sum td { font-weight: 700; }
+
+dl { margin: 0; }
+dl div { display: grid; grid-template-columns: 5em 1fr; margin: 0 0 10px; }
+dt { font-weight: 700; }
+dd { margin: 0; max-width: 56ch; }
+pre { margin: 0; padding: 16px; overflow-x: auto; background: var(--field); font-size: 15px; line-height: 1.55; }
+
+@media (max-width: 800px) {
+  header, main { padding-left: 16px; padding-right: 16px; }
+  header { padding-top: 18px; padding-bottom: 14px; }
+  header p { flex-basis: 100%; font-size: 17px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .reader { grid-row: auto; }
+}

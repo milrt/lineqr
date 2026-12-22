@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 milrt <milrt@proton.me>
+# SPDX-License-Identifier: MIT
+
+menuconfig LINEQR
+	bool "lineqr, a streaming QR code reader"
+	help
+	  Reads QR codes from a camera line by line, without a frame buffer.
+
+if LINEQR
+
+config LINEQR_WIDTH_MAX
+	int "Maximum line width in pixels"
+	default 480
+	range 8 1016
+	help
+	  Must be a multiple of 8. Each line in the ring takes 1/8 of this in bytes.
+
+config LINEQR_RING
+	int "Number of lines to keep"
+	default 64
+	range 32 1024
+	help
+	  Must be a power of 2. It limits how big the modules can be:
+	  up to 3 pixels per module with 32 lines, about 7 with 64.
+
+config LINEQR_VERSION_MAX
+	int "Largest QR version"
+	default 20
+	range 1 20
+
+config LINEQR_SPEED
+	bool "Optimize the line processing for speed"
+	default y
+	help
+	  Builds stream.c with -O2, no matter what the rest of the image uses.
+
+endif

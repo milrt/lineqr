@@ -1,0 +1,15 @@
+sample:
+  name: lineqr decode
+  description: Reads a drawn QR code line by line
+common:
+  tags: lineqr
+  integration_platforms:
+    - native_sim
+  harness: console
+  harness_config:
+    type: one_line
+    regex:
+      - "frame [0-9]+: Hello from lineqr!"
+tests:
+  sample.lineqr.decode:
+    min_ram: 16

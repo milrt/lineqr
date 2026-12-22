@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 milrt <milrt@proton.me> -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src data:">
+<title>lineqr: read QR codes without a frame buffer</title>
+<meta name="description" content="A QR code reader in C for microcontrollers. It reads the camera picture line by line and never stores it.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>lineqr</h1>
+  <p>A QR code reader in C that works line by line and never stores the whole picture. This page runs the same C code, compiled to WebAssembly.</p>
+  <a href="https://github.com/milrt/lineqr">Code and docs on GitHub</a>
+</header>
+
+<main>
+  <section class="reader" aria-label="Live reader">
+    <div class="picture">
+      <canvas id="view" width="960" height="960" role="img" aria-label="The picture, with the finder patterns and modules that the reader found"></canvas>
+      <div id="strip"></div>
+    </div>
+    <p id="strip-text" class="caption"></p>
+    <div class="controls">
+      <button id="camera" class="main">Use my camera</button>
+      <button id="pause">Pause</button>
+      <label><input type="checkbox" id="bits"> Show black and white (1 bit per pixel)</label>
+    </div>
+    <p id="note" class="caption" role="status">This is a drawn example. If you use your camera, the pictures stay in your browser.</p>
+  </section>
+
+  <section class="result" aria-label="Result">
+    <h2>Last code</h2>
+    <output id="text">Nothing read yet</output>
+    <p id="state" class="caption"></p>
+    <canvas id="modules" width="480" height="480" role="img" aria-label="The modules of the last code"></canvas>
+  </section>
+
+  <section class="memory">
+    <h2>RAM</h2>
+    <fieldset id="presets">
+      <legend>Build</legend>
+      <label><input type="radio" name="preset" value="tiny"> <b>Tiny</b> 240 px wide, up to version 5</label>
+      <label><input type="radio" name="preset" value="default" checked> <b>Default</b> 480 px wide, up to version 20</label>
+      <label><input type="radio" name="preset" value="wide"> <b>Wide</b> 640 px wide, up to version 20, bigger modules</label>
+    </fieldset>
+    <table>
+      <caption>Measured with <code>sizeof</code> in the build you picked</caption>
+      <tbody id="ram"></tbody>
+    </table>
+    <p class="caption">This doesn't include the stack, or what only this page needs: the picture, this view and the output text.</p>
+  </section>
+
+  <section class="how">
+    <h2>How it reads a code</h2>
+    <dl>
+      <div><dt>Search</dt><dd>The first frame shows where the three finder patterns are. These are the big squares in the corners.</dd></div>
+      <div><dt>Probe</dt><dd>In the next frame, lineqr reads the timing patterns between them. They give the size of the code and its tilt.</dd></div>
+      <div><dt>Track</dt><dd>From the third frame on, lineqr knows where to expect each module and reads it while its line passes. Every frame can now give a new code.</dd></div>
+    </dl>
+    <p>It works best with 4 to 7 pixels per module. Hold the code upright, because many codes can't be read upside down.</p>
+  </section>
+
+  <section class="use">
+    <h2>Use it</h2>
+<pre><code>lineqr_start(&amp;q);
+for (y = 0; y &lt; height; y++) {
+    lineqr_line(&amp;q, next_line());
+}
+code = lineqr_finish(&amp;q);
+if (code) {
+    n = lineqr_decode(code, out,
+                      max, &amp;scratch);
+}</code></pre>
+    <p>Two C files and no heap. Use it as a plain library or as a Zephyr module. MIT license.</p>
+  </section>
+</main>
+</body>
+</html>

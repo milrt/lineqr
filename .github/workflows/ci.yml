@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: 2026 milrt <milrt@proton.me>
+# SPDX-License-Identifier: MIT
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc, cc: gcc, flags: "" }
+          - { name: clang, cc: clang, flags: "" }
+          - { name: sanitizers, cc: clang, flags: "-fsanitize=address,undefined -fno-sanitize-recover=all" }
+          - { name: tiny, cc: gcc, flags: "-DLINEQR_WIDTH_MAX=240 -DLINEQR_VERSION_MAX=5" }
+          - { name: small ring, cc: gcc, flags: "-DLINEQR_WIDTH_MAX=240 -DLINEQR_VERSION_MAX=5 -DLINEQR_RING=32" }
+          - { name: wide, cc: gcc, flags: "-DLINEQR_WIDTH_MAX=640 -DLINEQR_RING=128" }
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake -B build -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_C_FLAGS="-Werror ${{ matrix.flags }}"
+      - run: cmake --build build -j4
+      - run: ctest --test-dir build -j4 --output-on-failure
+
+  zephyr:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: lineqr
+      - name: Get Zephyr, without its modules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build device-tree-compiler
+          python3 -m venv .venv
+          .venv/bin/pip install west
+          .venv/bin/west init -m https://github.com/zephyrproject-rtos/zephyr --mr v4.4.0 -o=--depth=1 zephyrproject
+          .venv/bin/pip install -r zephyrproject/zephyr/scripts/requirements-base.txt
+      - name: Build and run the sample
+        run: |
+          source .venv/bin/activate
+          export ZEPHYR_BASE="$PWD/zephyrproject/zephyr" ZEPHYR_TOOLCHAIN_VARIANT=host
+          cmake -G Ninja -S lineqr/samples/decode -B build -DBOARD=native_sim/native/64 \
+            -DZEPHYR_MODULES="$PWD/lineqr"
+          cmake --build build
+          build/zephyr/zephyr.exe -stop_at=2 | tee out.txt
+          grep "Hello from lineqr!" out.txt
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: >-
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src emscripten/emsdk:7.0.0
+          sh -c 'emcmake cmake -B build-web && cmake --build build-web'
+      - run: |
+          mkdir _site
+          cp build-web/*.wasm build-web/index.html build-web/app.js build-web/style.css _site/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  pages:
+    needs: [test, zephyr, web]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 milrt <milrt@proton.me>
+# SPDX-License-Identifier: MIT
+
+name: lineqr
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig
+samples:
+  - samples
