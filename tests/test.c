@@ -254,6 +254,42 @@ static void test_segments(void)
     check(lineqr_decode(&c, out, sizeof(out), &scratch) == LINEQR_ERR_SIZE, "size", 20, 0);
 }
 
+// Tests a segment that ends exactly at the end of the data, complete or cut short.
+// With the bytes before it, it fills all 152 data bits of version 1-L, so there is no terminator.
+static void test_cut(void)
+{
+    static uint8_t text[] = "0123456789abcdefg";
+    static uint8_t bits[] = {0xc0, 0, 0}; // for ECI: a 3-byte designator
+    static uint8_t eci[] = {26};
+    static const struct {
+        uint32_t before; // bytes before the segment
+        struct qrcodegen_Segment seg;
+        int want;
+    } cuts[] = {
+        {16, {qrcodegen_Mode_ECI, 0, eci, 8}, 16},
+        {17, {qrcodegen_Mode_ECI, 0, NULL, 0}, LINEQR_ERR_DATA},
+        {15, {qrcodegen_Mode_ECI, 0, bits, 16}, LINEQR_ERR_DATA},
+        {13, {qrcodegen_Mode_NUMERIC, 9, bits, 22}, LINEQR_ERR_DATA},
+        {13, {qrcodegen_Mode_ALPHANUMERIC, 9, bits, 23}, LINEQR_ERR_DATA},
+        {13, {qrcodegen_Mode_BYTE, 4, bits, 24}, LINEQR_ERR_DATA},
+    };
+    static uint8_t buf[sizeof(text)];
+    struct lineqr_code c;
+
+    for (uint32_t i = 0; i < sizeof(cuts) / sizeof(cuts[0]); i++) {
+        struct qrcodegen_Segment segs[] = {
+            qrcodegen_makeBytes(text, cuts[i].before, buf),
+            cuts[i].seg,
+        };
+        check(qrcodegen_encodeSegmentsAdvanced(segs, 2, qrcodegen_Ecc_LOW, 1, 1,
+                                               qrcodegen_Mask_AUTO, false, tmp, qr),
+              "cut, encode", (int)i, 0);
+        code_from_qr(&c, 0);
+        int len = lineqr_decode(&c, out, sizeof(out), &scratch);
+        check(len == cuts[i].want, "cut segment", (int)i, len);
+    }
+}
+
 // Decodes random matrices. Any result is fine, but no access out of bounds.
 // Run it with the sanitizers to catch that.
 static void test_garbage(void)
@@ -387,6 +423,7 @@ int main(int argc, char **argv)
     } else if (!strcmp(name, "decode")) {
         test_versions();
         test_segments();
+        test_cut();
         test_garbage();
     } else if (!strcmp(name, "noise")) {
         test_noise();

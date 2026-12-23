@@ -395,9 +395,7 @@ static int segments(struct bits *b, uint32_t version, uint8_t *out, uint32_t max
             if (first & 0x80) {
                 take(b, (first & 0x40) ? 16 : 8);
             }
-            continue;
-        }
-        if (mode == 1) {
+        } else if (mode == 1) {
             uint32_t count = take(b, big ? 12 : 10);
             for (; count >= 3; count -= 3) {
                 uint32_t v = take(b, 10);
