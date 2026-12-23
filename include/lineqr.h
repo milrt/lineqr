@@ -81,7 +81,8 @@ struct lineqr_code {
     uint8_t mat[LINEQR_N_MAX][LINEQR_STRIDE]; // a row of bits per module row, MSB first, 1 = dark
 };
 
-// Work memory for lineqr_decode(). Nothing is kept between calls.
+// Work memory for lineqr_decode(). Nothing is kept between calls,
+// but calls that run at the same time each need their own.
 struct lineqr_scratch {
     uint8_t exp[255];
     uint8_t log[256];
@@ -220,7 +221,8 @@ struct lineqr {
     int16_t *debug; // NULL, or a buffer for 2 * n * n values: x and y where each module was read
 };
 
-// Call this once. `w` is the line width in pixels, at most LINEQR_WIDTH_MAX.
+// Call this once. `w` is the line width in pixels.
+// If it is over LINEQR_WIDTH_MAX, only the first LINEQR_WIDTH_MAX pixels are read.
 void lineqr_init(struct lineqr *q, uint32_t w);
 
 // Call this before the first line of each frame.

@@ -28,8 +28,8 @@ lines behind the camera, so that everything it needs is already in the ring.
 - The first finder of the frame moves the grid to where the code is now. The second one turns and
   scales it.
 - Two neighbor modules with different colors have an edge between them. The real position of that
-  edge tells us how far the grid is off. For each axis, we fit a plane to the latest edges and
-  use it to correct the position of the next modules.
+  edge tells us how far the grid is off. For each axis, we fit a plane through the latest edges
+  (least squares) and use it to correct the position of the next modules.
 - We read one pixel per module, at its center.
 
 If the timing patterns of a frame look right, `lineqr_finish()` returns a `struct lineqr_code`. The
@@ -71,8 +71,8 @@ If your camera is mounted upside down, turn the picture in the sensor.
 ## Numbers
 
 All math uses integers. Positions are pixels times 256 (Q8), and the grid keeps 1/w in Q28.
-`ratio()` in `stream.c` divides with only the top 16 bits of the divisor. The fits were tuned
-with its rounding, so a more exact division is not better.
+`ratio()` in `stream.c` divides with only the top 16 bits of the divisor. A full 64-bit division is
+slower and not better.
 
 `struct lineqr_stats` counts what happened in a frame. You can point `debug` to a buffer to get the
 position where each module was read. The sim and the demo use both.

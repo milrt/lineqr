@@ -58,8 +58,7 @@ static uint32_t isqrt(uint32_t v)
 }
 
 // Returns (num << sh) / den, with only the top 16 bits of den. The result must stay under 2^30.
-// The grid and the fits were tuned with this rounding.
-// A full 64-bit division reads 7 fewer codes of the recordings.
+// A full 64-bit division is slower and not better.
 static int32_t ratio(int64_t num, int64_t den, int sh)
 {
     if (den < 0) {
@@ -79,7 +78,7 @@ static int32_t ratio(int64_t num, int64_t den, int sh)
         return 0;
     }
     num = num > max ? max : num < -max ? -max : num;
-    return (int32_t)((uint32_t)(int32_t)num << sh) / (int32_t)den;
+    return (int32_t)num * (1 << sh) / (int32_t)den;
 }
 
 static int64_t cross(struct lineqr_pt a, struct lineqr_pt b)
