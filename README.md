@@ -40,7 +40,8 @@ See [examples/minimal.c](examples/minimal.c) for a complete program and
 three times.
 
 You can run `lineqr_decode()` in another thread. Give it a copy of the `struct lineqr_code` (about
-1.3 KB).
+1.3 KB), because the next `lineqr_start()` may clear the original. Threads that decode at the same
+time each need their own `struct lineqr_scratch` and output buffer.
 
 If another core or an interrupt receives the lines, it can call `lineqr_threshold()` there and pass
 on only the bits. Your main code then uses `lineqr_line_bits()` instead of `lineqr_line()`.
@@ -51,7 +52,7 @@ Three defines set the RAM size at build time.
 
 | Define | Default | |
 |---|---|---|
-| `LINEQR_WIDTH_MAX` | 480 | maximum line width in pixels, a multiple of 8 up to 1016 |
+| `LINEQR_WIDTH_MAX` | 480 | maximum line width in pixels, a multiple of 8 up to 1016. If a line is wider, the rest is ignored. |
 | `LINEQR_RING` | 64 | lines kept, a power of 2, at least 32. More lines allow bigger modules. |
 | `LINEQR_VERSION_MAX` | 20 | the largest QR version, 1 to 20 |
 
@@ -61,8 +62,9 @@ Three defines set the RAM size at build time.
 | default | 480 | 64 | 20 | 6,692 | 2,681 | 9,373 bytes |
 | wide | 640 | 128 | 20 | 13,092 | 2,681 | 15,773 bytes |
 
-These are `sizeof` values with 32-bit pointers. You also need some stack. The code
-takes about 17 KB on a Cortex-M33, with `stream.c` at -O2 and `decode.c` at -Os.
+These are `sizeof` values with 32-bit pointers. You also need some stack: less than 1 KB for any
+call, measured with clang for a Cortex-M33. The code takes about 17 KB on a Cortex-M33, with
+`stream.c` at -O2 and `decode.c` at -Os.
 
 ## Add it to a project
 
@@ -125,6 +127,20 @@ ctest --test-dir build -j4 --output-on-failure
 If you have SDL3 (`brew install sdl3`), this also builds `build/lineqr-sim`. It shows your webcam
 picture with the grid and the modules on it. Use `-e` for the drawn example, or pass a BMP or PGM
 file.
+
+There are two fuzz targets, one for the data segments of a code and one for the tracker. They need
+clang with libFuzzer. The clang from Xcode doesn't have it, so on a Mac use `brew install llvm` and
+its clang:
+
+```sh
+cmake -B build-fuzz -DLINEQR_FUZZ=ON -DCMAKE_C_COMPILER=clang
+cmake --build build-fuzz
+build-fuzz/fuzz-segments -max_total_time=60
+build-fuzz/fuzz-tracker -max_total_time=60
+```
+
+The tracker target runs about three times faster with small parameters:
+`-DCMAKE_C_FLAGS="-DLINEQR_WIDTH_MAX=240 -DLINEQR_VERSION_MAX=7"`.
 
 To build the demo page, you need Emscripten:
 

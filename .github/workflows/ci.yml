@@ -30,6 +30,16 @@ jobs:
       - run: cmake --build build -j4
       - run: ctest --test-dir build -j4 --output-on-failure
 
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake -B build -DLINEQR_FUZZ=ON -DCMAKE_C_COMPILER=clang -DCMAKE_C_FLAGS=-Werror
+      - run: cmake --build build -j4 --target fuzz-segments fuzz-tracker
+      # up to 256 bytes, libFuzzer prints a crash input to the log in base64
+      - run: build/fuzz-segments -max_total_time=60 -max_len=256
+      - run: build/fuzz-tracker -max_total_time=60 -max_len=256
+
   zephyr:
     runs-on: ubuntu-24.04
     steps:
